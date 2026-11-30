@@ -41,14 +41,9 @@ Risk	Payload Behavior & Potential Impact
 ## PTY
 ```
 Step 1 — Spawn a PTY:
-python3 -c 'import pty; pty.spawn("/bin/bash")'
-
-Step 2 — Press Ctrl+Z to background the shell.
-
-Step 3 — In your local terminal:
-stty raw -echo; fg
-
-Step 4 — Back in the reverse shell:
+python3 -c 'import pty;pty.spawn("/bin/bash")'
+CTRL+Z
+stty raw -echo
+fg
 export TERM=xterm
-export SHELL=/bin/bash
 ```
