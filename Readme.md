@@ -25,6 +25,7 @@ nc -lvnp 9001
 find . -type f
 ss -lntp
 ps -ef --forest
+find / -type d -writable 2>/dev/null | head -50
 ```
 
 ## SQLMAP
