@@ -14,6 +14,7 @@ CTRL+Z
 stty raw -echo
 fg
 export TERM=xterm
+stty rows 40 cols 160
 ```
 
 ## Daily
