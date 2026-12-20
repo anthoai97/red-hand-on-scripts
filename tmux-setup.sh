@@ -1,27 +1,51 @@
 #!/usr/bin/env bash
-# Quick tmux setup for HTB Pwnbox: mouse scroll, select -> clipboard (herdr-style).
+# Quick tmux setup for HTB Pwnbox: mouse select/copy/paste like a normal terminal.
 # Usage: curl -sL https://raw.githubusercontent.com/anthoai97/red-hand-on-scripts/main/tmux-setup.sh | bash
 
-echo "[*] tmux-setup v7"
+echo "[*] tmux-setup v8"
 
-# </dev/null so apt can't eat the rest of the script when run via curl | bash
-command -v xclip >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq xclip; } </dev/null >/dev/null 2>&1
+# Detect clipboard tool (macOS pbcopy or Linux xclip)
+if [ "$(uname)" = "Darwin" ]; then
+  COPY_CMD='pbcopy'
+  PASTE_CMD='pbpaste'
+else
+  # </dev/null so apt can't eat the rest of the script when run via curl | bash
+  command -v xclip >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq xclip; } </dev/null >/dev/null 2>&1
+  COPY_CMD='xclip -in -selection clipboard'
+  PASTE_CMD='xclip -out -selection clipboard'
+fi
 
-cat > ~/.tmux.conf <<'EOF'
+cat > ~/.tmux.conf <<EOF
 set -g mouse on
 setw -g mode-keys vi
-# Every tmux copy (drag, double/triple-click, Enter) goes to the system clipboard
-set -s copy-command 'xclip -in -selection clipboard'
+set -s copy-command '$COPY_CMD'
 
-# Mouse select = copy.
-# At the bottom: flash the highlight, then straight back to the prompt.
-# Scrolled up: the highlight stays and the view doesn't move.
-bind -T copy-mode-vi MouseDragEnd1Pane if -F '#{scroll_position}' \
-  { send -X copy-pipe-no-clear } \
+# --- COPY: mouse select = instant clipboard copy ---
+# At the bottom: flash highlight, then back to prompt.
+# Scrolled up: highlight stays, view doesn't jump.
+bind -T copy-mode-vi MouseDragEnd1Pane if -F '#{scroll_position}' \\
+  { send -X copy-pipe-no-clear } \\
   { send -X copy-pipe-no-clear ; run -d 0.3 ; send -X cancel }
-bind -T copy-mode-vi DoubleClick1Pane  select-pane \; send -X select-word \; send -X copy-pipe-no-clear
-bind -T copy-mode-vi TripleClick1Pane  select-pane \; send -X select-line \; send -X copy-pipe-no-clear
-bind -T copy-mode-vi MouseDown1Pane    select-pane \; send -X clear-selection
+
+# Double-click = select word + copy (works from normal mode too)
+bind -T copy-mode-vi DoubleClick1Pane  select-pane \\; send -X select-word \\; send -X copy-pipe-no-clear
+bind -T root         DoubleClick1Pane  select-pane \\; copy-mode \\; send -X select-word \\; send -X copy-pipe-no-clear
+
+# Triple-click = select line + copy (works from normal mode too)
+bind -T copy-mode-vi TripleClick1Pane  select-pane \\; send -X select-line \\; send -X copy-pipe-no-clear
+bind -T root         TripleClick1Pane  select-pane \\; copy-mode \\; send -X select-line \\; send -X copy-pipe-no-clear
+
+# Click clears selection (don't exit copy mode if scrolled up)
+bind -T copy-mode-vi MouseDown1Pane    select-pane \\; send -X clear-selection
+
+# --- PASTE: right-click = paste from clipboard ---
+bind -T root         MouseDown3Pane    run '$PASTE_CMD | tmux load-buffer - && tmux paste-buffer -d'
+bind -T copy-mode-vi MouseDown3Pane    send -X cancel \\; run '$PASTE_CMD | tmux load-buffer - && tmux paste-buffer -d'
+
+# --- SCROLL: smooth scroll-to-bottom exits copy mode ---
+bind -T copy-mode-vi WheelDownPane if -F '#{==:#{scroll_position},0}' \\
+  { send -X cancel } \\
+  { send -X scroll-down ; send -X scroll-down ; send -X scroll-down }
 
 bind v split-window -h -c "#{pane_current_path}"
 bind - split-window -v -c "#{pane_current_path}"
@@ -39,4 +63,4 @@ done >> ~/.tmux.conf
 if tmux list-sessions >/dev/null 2>&1; then
   tmux source-file ~/.tmux.conf || echo "[!] tmux rejected ~/.tmux.conf"
 fi
-echo "[+] Done ($(tmux -V)). Select with the mouse to copy, Ctrl+Shift+V to paste. DISPLAY=${DISPLAY:-<unset>}"
+echo "[+] Done ($(tmux -V)). Mouse select=copy, right-click=paste, Ctrl+Shift+V=paste. DISPLAY=${DISPLAY:-<unset>}"
