@@ -2,7 +2,7 @@
 # Quick tmux setup for HTB Pwnbox: mouse select/copy/paste like a normal terminal.
 # Usage: curl -sL https://raw.githubusercontent.com/anthoai97/red-hand-on-scripts/main/tmux-setup.sh | bash
 
-echo "[*] tmux-setup v8"
+echo "[*] tmux-setup v9"
 
 # Detect clipboard tool (macOS pbcopy or Linux xclip)
 if [ "$(uname)" = "Darwin" ]; then
@@ -38,9 +38,12 @@ bind -T root         TripleClick1Pane  select-pane \\; copy-mode \\; send -X sel
 # Click clears selection (don't exit copy mode if scrolled up)
 bind -T copy-mode-vi MouseDown1Pane    select-pane \\; send -X clear-selection
 
-# --- PASTE: right-click = paste from clipboard ---
-bind -T root         MouseDown3Pane    run '$PASTE_CMD | tmux load-buffer - && tmux paste-buffer -d'
-bind -T copy-mode-vi MouseDown3Pane    send -X cancel \\; run '$PASTE_CMD | tmux load-buffer - && tmux paste-buffer -d'
+# --- PASTE: prefix+p = paste from system clipboard ---
+# (right-click won't work in browser-based terminals like Pwnbox)
+bind p run '$PASTE_CMD | tmux load-buffer - && tmux paste-buffer -d'
+# Middle-click paste (passes through most browsers unlike right-click)
+bind -T root         MouseDown2Pane    run '$PASTE_CMD | tmux load-buffer - && tmux paste-buffer -d'
+bind -T copy-mode-vi MouseDown2Pane    send -X cancel \\; run '$PASTE_CMD | tmux load-buffer - && tmux paste-buffer -d'
 
 # --- SCROLL: smooth scroll-to-bottom exits copy mode ---
 bind -T copy-mode-vi WheelDownPane if -F '#{==:#{scroll_position},0}' \\
@@ -63,4 +66,4 @@ done >> ~/.tmux.conf
 if tmux list-sessions >/dev/null 2>&1; then
   tmux source-file ~/.tmux.conf || echo "[!] tmux rejected ~/.tmux.conf"
 fi
-echo "[+] Done ($(tmux -V)). Mouse select=copy, right-click=paste, Ctrl+Shift+V=paste. DISPLAY=${DISPLAY:-<unset>}"
+echo "[+] Done ($(tmux -V)). Mouse select=copy, Ctrl+B then p=paste, middle-click=paste. DISPLAY=${DISPLAY:-<unset>}"
