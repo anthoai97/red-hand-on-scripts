@@ -11,8 +11,7 @@ curl -sL https://raw.githubusercontent.com/anthoai97/red-hand-on-scripts/main/tm
 Step 1 — Spawn a PTY:
 python3 -c 'import pty;pty.spawn("/bin/bash")'
 CTRL+Z
-stty raw -echo
-fg
+stty raw -echo; fg
 export TERM=xterm
 stty rows 40 cols 160
 ```
